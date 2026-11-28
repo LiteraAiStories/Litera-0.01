@@ -9,7 +9,6 @@ import base64
 from openai import OpenAI
 
 # --- НАСТРОЙКА ---
-# Теперь ключи безопасно берутся из настроек Streamlit
 API_KEY = st.secrets["GROQ_API_KEY"]
 
 client = OpenAI(
@@ -18,6 +17,16 @@ client = OpenAI(
 )
 
 st.set_page_config(page_title="Litera Stories", page_icon="✒️", layout="centered")
+
+# --- ГЛОБАЛЬНЫЙ ФОН (Чтобы не было мигания) ---
+st.markdown("""
+    <style>
+        /* Красим ВСЕ возможные контейнеры Streamlit в наш цвет */
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stToolbar"], .main {
+            background-color: #121212 !important;
+        }
+    </style>
+""", unsafe_allow_html=True)
 
 # --- ЗАГРУЗКА ЛОГОТИПА ---
 logo_base64 = ""
@@ -130,56 +139,90 @@ if st.session_state.first_load and logo_base64:
     st.session_state.first_load = False
     st.rerun()
 
-# --- ДИЗАЙН (CSS) ---
+# --- ДИЗАЙН (ЖЕСТКО ЗАФИКСИРОВАННАЯ ТЕМНАЯ ТЕМА) ---
 custom_css = """
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
-    #MainMenu { visibility: visible; }
+    
+    /* Прячем меню с настройками темы и футер */
+    #MainMenu { visibility: hidden; }
     footer { visibility: hidden; }
     .stDeployButton { display: none; }
-    .stApp { background-color: var(--background-color); font-family: 'Inter', sans-serif; }
-    .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6, .stApp span, .stApp label, .stMarkdown { color: var(--text-color) !important; }
+    
     .block-container { max-width: 800px; padding-top: 3rem; padding-bottom: 5rem; }
     
-    /* ЛОГОТИП НА ГЛАВНОЙ */
+    /* Логотип */
     .main-logo-container { display: flex; justify-content: center; align-items: center; margin-bottom: 1rem; margin-top: -1rem; }
-    .main-logo { max-width: 350px; width: 100%; filter: drop-shadow(0px 5px 15px rgba(0,0,0,0.1)); }
+    .main-logo { max-width: 350px; width: 100%; filter: drop-shadow(0px 5px 15px rgba(0,0,0,0.5)); }
 
-    /* МАГИЯ ДЛЯ СВЕТЛОЙ ТЕМЫ: Инвертируем логотип (белый станет черным) */
-    [data-theme="light"] .main-logo {
-        filter: invert(1) drop-shadow(0px 5px 15px rgba(0,0,0,0.1)) !important;
+    h1 { font-family: 'Playfair Display', serif !important; font-weight: 600 !important; text-align: center !important; font-size: 3.5rem !important; margin-bottom: 0.5rem !important; color: #FFFFFF !important; }
+    .subtitle { text-align: center; color: #A0AEC0 !important; margin-bottom: 3rem; font-size: 1.1rem; font-weight: 300; }
+    
+    /* Поле ввода */
+    .stTextInput>div>div>input { 
+        border-radius: 12px; 
+        border: 1px solid #333333 !important; 
+        padding: 18px 24px; 
+        font-size: 18px; 
+        background-color: #1E1E1E !important; 
+        color: #E2E8F0 !important; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2); 
     }
-
-    h1 { font-family: 'Playfair Display', serif !important; font-weight: 600 !important; text-align: center !important; font-size: 3.5rem !important; margin-bottom: 0.5rem !important; }
-    .subtitle { text-align: center; color: var(--text-color) !important; opacity: 0.7; margin-bottom: 3rem; font-size: 1.1rem; font-weight: 300; }
-    .stTextInput>div>div>input { border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.3) !important; padding: 18px 24px; font-size: 18px; background-color: var(--secondary-background-color) !important; color: var(--text-color) !important; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-    .stTextInput>div>div>input:focus { border-color: var(--primary-color) !important; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3) !important; }
-    div[data-testid="stButton"] > button { border-radius: 12px !important; background-color: transparent !important; color: var(--text-color) !important; border: 1px solid rgba(128, 128, 128, 0.3) !important; font-weight: 500 !important; font-size: 16px !important; padding: 12px 20px !important; transition: all 0.2s ease !important; box-shadow: none !important; width: 100%; }
-    div[data-testid="stButton"] > button:hover { border-color: var(--primary-color) !important; color: var(--primary-color) !important; background-color: rgba(128, 128, 128, 0.05) !important; }
-    div[data-testid="stButton"] > button[kind="primary"] { background-color: var(--primary-color) !important; color: #FFFFFF !important; border: none !important; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4) !important; }
+    .stTextInput>div>div>input:focus { border-color: #6366F1 !important; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3) !important; }
+    .stTextInput>div>div>input::placeholder { color: #718096 !important; }
+    
+    /* Кнопки */
+    div[data-testid="stButton"] > button { 
+        border-radius: 12px !important; 
+        background-color: transparent !important; 
+        color: #E2E8F0 !important; 
+        border: 1px solid #333333 !important; 
+        font-weight: 500 !important; 
+        font-size: 16px !important; 
+        padding: 12px 20px !important; 
+        transition: all 0.2s ease !important; 
+        box-shadow: none !important; 
+        width: 100%; 
+    }
+    div[data-testid="stButton"] > button:hover { border-color: #6366F1 !important; color: #6366F1 !important; background-color: rgba(99, 102, 241, 0.1) !important; }
+    
+    /* Главная кнопка */
+    div[data-testid="stButton"] > button[kind="primary"] { background-color: #6366F1 !important; color: #FFFFFF !important; border: none !important; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4) !important; }
     div[data-testid="stButton"] > button[kind="primary"]:hover { filter: brightness(1.1) !important; transform: translateY(-2px) !important; box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6) !important; }
-    .story-card { background: var(--secondary-background-color); padding: 50px 60px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); margin-top: 20px; margin-bottom: 40px; border: 1px solid rgba(128, 128, 128, 0.2); }
-    .story-text { font-family: 'Playfair Display', serif; font-size: 21px; line-height: 1.9; color: var(--text-color); }
+    
+    /* Карточка истории */
+    .story-card { background: #1E1E1E; padding: 50px 60px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); margin-top: 20px; margin-bottom: 40px; border: 1px solid #333333; }
+    .story-text { font-family: 'Playfair Display', serif; font-size: 21px; line-height: 1.9; color: #E2E8F0; }
     .story-text p { text-indent: 40px; margin-bottom: 20px; }
-    [data-testid="stSidebar"] { background-color: var(--secondary-background-color); }
+    
+    /* Сайдбар */
+    [data-testid="stSidebar"] { background-color: #1A1A1A; border-right: 1px solid #333333; }
+    [data-testid="stSidebar"] * { color: #E2E8F0 !important; }
     [data-testid="stSidebar"] div[data-testid="stButton"] > button { text-align: left !important; padding: 8px 12px !important; border: 1px solid transparent !important; }
-    [data-testid="stSidebar"] div[data-testid="stButton"] > button:hover { background-color: rgba(128, 128, 128, 0.1) !important; border-color: rgba(128, 128, 128, 0.2) !important; }
+    [data-testid="stSidebar"] div[data-testid="stButton"] > button:hover { background-color: rgba(255, 255, 255, 0.05) !important; border-color: #333333 !important; }
+    
+    /* Информационные блоки */
+    .stAlert { background-color: #1E1E1E !important; border: 1px solid #333333 !important; }
+    .stAlert * { color: #E2E8F0 !important; }
+
+    /* Блоки на главной */
     .features-grid { display: flex; justify-content: space-between; text-align: center; margin-top: 4rem; margin-bottom: 4rem; opacity: 0.8; }
     .feature-item { flex: 1; padding: 0 10px; }
     .feature-icon { font-size: 2rem; margin-bottom: 10px; }
-    .feature-title { font-weight: 600; font-size: 1rem; margin-bottom: 5px; }
-    .feature-desc { font-size: 0.85rem; opacity: 0.7; }
-    .quote-block { text-align: center; padding: 2rem; border-top: 1px solid rgba(128, 128, 128, 0.2); border-bottom: 1px solid rgba(128, 128, 128, 0.2); margin-bottom: 3rem; }
-    .quote-text { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-style: italic; line-height: 1.5; margin-bottom: 10px; }
-    .quote-author { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.6; }
-    .footer { text-align: center; font-size: 0.8rem; opacity: 0.5; margin-top: 2rem; }
+    .feature-title { font-weight: 600; font-size: 1rem; margin-bottom: 5px; color: #E2E8F0; }
+    .feature-desc { font-size: 0.85rem; opacity: 0.7; color: #A0AEC0; }
+    
+    .quote-block { text-align: center; padding: 2rem; border-top: 1px solid #333333; border-bottom: 1px solid #333333; margin-bottom: 3rem; }
+    .quote-text { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-style: italic; line-height: 1.5; margin-bottom: 10px; color: #E2E8F0; }
+    .quote-author { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.6; color: #A0AEC0; }
+    .footer { text-align: center; font-size: 0.8rem; opacity: 0.5; margin-top: 2rem; color: #A0AEC0; }
 </style>
 """
 st.markdown(custom_css, unsafe_allow_html=True)
 
 # --- САЙДБАР ---
 with st.sidebar:
-    st.markdown("<h2 style='font-family: Playfair Display; font-size: 1.5rem;'>📚 Библиотека</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='font-family: Playfair Display; font-size: 1.5rem; color: white !important;'>📚 Библиотека</h2>", unsafe_allow_html=True)
     user_id = get_user_id()
     stories = get_stories(user_id)
     
@@ -204,7 +247,7 @@ if st.session_state.page == "home":
 
     mood = st.text_input("", placeholder="Опишите ваше настроение или идею...", label_visibility="collapsed")
 
-    st.markdown("<p style='text-align: center; margin-top: 20px; opacity: 0.6; font-size: 14px;'>Или выберите готовую идею:</p>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align: center; margin-top: 20px; opacity: 0.6; font-size: 14px; color: #A0AEC0;'>Или выберите готовую идею:</p>", unsafe_allow_html=True)
     
     col1, col2, col3 = st.columns(3)
     if col1.button("🌧 Грустный вечер"):
