@@ -2,28 +2,20 @@ import streamlit as st
 import sqlite3
 import datetime
 import os
-import urllib.parse
 import random
 import time
 import re
 import base64
-import io
-import json
-import requests
-from PIL import Image
 from openai import OpenAI
 
 # --- НАСТРОЙКА ---
+# Теперь ключи безопасно берутся из настроек Streamlit
 API_KEY = st.secrets["GROQ_API_KEY"]
 
 client = OpenAI(
     base_url="https://api.groq.com/openai/v1",
     api_key=API_KEY
 )
-
-# Без лишних пробелов вокруг =
-CLOUDFLARE_ACCOUNT_ID = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
-CLOUDFLARE_API_TOKEN = st.secrets["CLOUDFLARE_API_TOKEN"]
 
 st.set_page_config(page_title="Litera Stories", page_icon="✒️", layout="centered")
 
@@ -38,12 +30,8 @@ if "page" not in st.session_state:
     st.session_state.page = "home"
 if "current_story" not in st.session_state:
     st.session_state.current_story = None
-if "current_image" not in st.session_state:
-    st.session_state.current_image = None
 if "current_mood" not in st.session_state:
     st.session_state.current_mood = ""
-if "image_error" not in st.session_state:
-    st.session_state.image_error = None
 if "first_load" not in st.session_state:
     st.session_state.first_load = True
 
@@ -111,51 +99,6 @@ def generate_story(mood, history=None):
         return response.choices[0].message.content
     except Exception as e:
         return f"Ошибка генерации: {e}"
-
-# --- ГЕНЕРАЦИЯ ПРОМПТА С ЗАЩИТОЙ ---
-def get_english_image_prompt(russian_mood):
-    try:
-        response = client.chat.completions.create(
-            model="openai/gpt-oss-120b",
-            messages=[
-                {"role": "system", "content": "You are an AI art director. Translate the user's mood/story description into a short, visual English prompt for an image generator (Stable Diffusion). Focus on scene, lighting, atmosphere, and style (e.g., 'digital art, atmospheric, cinematic lighting, masterpiece'). Output ONLY the prompt text."},
-                {"role": "user", "content": russian_mood}
-            ],
-            temperature=0.7, max_tokens=100
-        )
-        prompt = response.choices[0].message.content.strip()
-        
-        # СТРАХОВКА: Если перевод пустой, берем базовый текст
-        if len(prompt) < 2:
-            return "atmospheric digital art, beautiful lighting, high quality"
-        return prompt
-    except:
-        return "atmospheric digital art, beautiful lighting, high quality"
-
-# --- ГЕНЕРАЦИЯ ОБЛОЖКИ (CLOUDFLARE) ---
-def get_cover_image(english_prompt):
-    try:
-        # Еще одна страховка на всякий случай
-        if not english_prompt or len(english_prompt.strip()) < 2:
-            english_prompt = "atmospheric digital art, beautiful lighting"
-
-        url = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-        headers = {"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
-        payload = {"prompt": english_prompt}
-        
-        response = requests.post(url, headers=headers, json=payload, timeout=40)
-        
-        if response.status_code == 200:
-            result = response.json()
-            b64_img = result.get("result", {}).get("image")
-            if b64_img:
-                return base64.b64decode(b64_img), None
-            return None, "Сервер вернул 200 OK, но картинки в ответе нет."
-        else:
-            return None, f"Cloudflare {response.status_code}: {response.text}"
-            
-    except Exception as e:
-        return None, f"Ошибка подключения: {e}"
 
 def format_story(text):
     paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text) if p.strip()]
@@ -239,8 +182,6 @@ with st.sidebar:
             if st.button(f"📖 {mood[:25]}...", key=f"story_{i}"):
                 st.session_state.current_story = text
                 st.session_state.current_mood = mood
-                st.session_state.current_image = None
-                st.session_state.image_error = None
                 st.session_state.page = "story"
                 st.rerun()
 
@@ -282,13 +223,7 @@ if st.session_state.page == "home":
                 if result.startswith("Ошибка"):
                     st.error(result)
                 else:
-                    with st.spinner("Художник рисует иллюстрацию..."):
-                        english_prompt = get_english_image_prompt(mood)
-                        image_bytes, error_msg = get_cover_image(english_prompt)
-                    
                     st.session_state.current_story = result
-                    st.session_state.current_image = image_bytes
-                    st.session_state.image_error = error_msg
                     st.session_state.current_mood = mood
                     save_story(user_id, mood, result)
                     increment_count(user_id)
@@ -299,7 +234,7 @@ if st.session_state.page == "home":
     st.markdown("""
     <div class="features-grid">
         <div class="feature-item"><div class="feature-icon">💭</div><div class="feature-title">1. Опишите идею</div><div class="feature-desc">Расскажите о настроении</div></div>
-        <div class="feature-item"><div class="feature-icon">✍️</div><div class="feature-title">2. ИИ творит</div><div class="feature-desc">Нейросеть пишет и рисует</div></div>
+        <div class="feature-item"><div class="feature-icon">✍️</div><div class="feature-title">2. ИИ творит</div><div class="feature-desc">Нейросеть пишет уникальный рассказ</div></div>
         <div class="feature-item"><div class="feature-icon">📖</div><div class="feature-title">3. Читайте</div><div class="feature-desc">Погружайтесь в историю</div></div>
     </div>
     <div class="quote-block">
@@ -315,13 +250,6 @@ elif st.session_state.page == "story":
         st.rerun()
         
     st.markdown(f"<h1 style='font-size: 2.5rem !important; margin-top: 1rem;'>✨ Ваша история</h1>", unsafe_allow_html=True)
-    
-    if st.session_state.current_image:
-        st.image(st.session_state.current_image, width='stretch')
-    elif st.session_state.get("image_error"):
-        st.error(f"Ошибка генерации картинки: {st.session_state.image_error}")
-    else:
-        st.info("🎨 Иллюстрация не загрузилась. Наслаждайтесь текстом истории!")
     
     formatted_text = format_story(st.session_state.current_story)
     st.markdown(f'<div class="story-card"><div class="story-text">{formatted_text}</div></div>', unsafe_allow_html=True)
