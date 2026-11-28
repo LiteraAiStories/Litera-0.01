@@ -140,8 +140,16 @@ custom_css = """
     .stApp { background-color: var(--background-color); font-family: 'Inter', sans-serif; }
     .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6, .stApp span, .stApp label, .stMarkdown { color: var(--text-color) !important; }
     .block-container { max-width: 800px; padding-top: 3rem; padding-bottom: 5rem; }
+    
+    /* ЛОГОТИП НА ГЛАВНОЙ */
     .main-logo-container { display: flex; justify-content: center; align-items: center; margin-bottom: 1rem; margin-top: -1rem; }
     .main-logo { max-width: 350px; width: 100%; filter: drop-shadow(0px 5px 15px rgba(0,0,0,0.1)); }
+
+    /* МАГИЯ ДЛЯ СВЕТЛОЙ ТЕМЫ: Инвертируем логотип (белый станет черным) */
+    [data-theme="light"] .main-logo {
+        filter: invert(1) drop-shadow(0px 5px 15px rgba(0,0,0,0.1)) !important;
+    }
+
     h1 { font-family: 'Playfair Display', serif !important; font-weight: 600 !important; text-align: center !important; font-size: 3.5rem !important; margin-bottom: 0.5rem !important; }
     .subtitle { text-align: center; color: var(--text-color) !important; opacity: 0.7; margin-bottom: 3rem; font-size: 1.1rem; font-weight: 300; }
     .stTextInput>div>div>input { border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.3) !important; padding: 18px 24px; font-size: 18px; background-color: var(--secondary-background-color) !important; color: var(--text-color) !important; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
